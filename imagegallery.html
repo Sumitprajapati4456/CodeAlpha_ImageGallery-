@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Image-Gallery</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0d0d;
+    --bg2: #161616;
+    --bg3: #1f1f1f;
+    --accent: #c9a96e;
+    --accent2: #e8c98a;
+    --text: #f0ede8;
+    --muted: #8a8680;
+    --border: rgba(201,169,110,0.2);
+    --radius: 4px;
+    --gap: 16px;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── HEADER ── */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(13,13,13,0.92);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 clamp(1rem, 5vw, 4rem);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+  }
+
+  .logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+  }
+  .logo span { font-style: italic; color: var(--text); }
+
+  .header-count {
+    font-size: 0.8rem;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    padding: clamp(3rem, 8vw, 6rem) clamp(1rem, 5vw, 4rem) 2rem;
+    max-width: 600px;
+  }
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.5rem, 6vw, 4.5rem);
+    line-height: 1.1;
+    font-weight: 400;
+    margin-bottom: 1rem;
+  }
+  .hero h1 em { color: var(--accent); font-style: italic; }
+  .hero p {
+    color: var(--muted);
+    font-size: 1rem;
+    line-height: 1.7;
+    font-weight: 300;
+  }
+
+  /* ── FILTERS ── */
+  .filters-wrap {
+    padding: 0 clamp(1rem, 5vw, 4rem) 2rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 1.5rem;
+  }
+
+  .filter-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    margin-right: 0.5rem;
+  }
+
+  .filter-btn {
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.12);
+    color: var(--muted);
+    padding: 6px 18px;
+    border-radius: 100px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    letter-spacing: 0.04em;
+  }
+  .filter-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .filter-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #0d0d0d;
+    font-weight: 500;
+  }
+
+  /* ── SORT / VIEW CONTROLS ── */
+  .controls {
+    padding: 1.25rem clamp(1rem, 5vw, 4rem);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .view-toggle {
+    display: flex;
+    gap: 6px;
+  }
+  .view-btn {
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.12);
+    color: var(--muted);
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    font-size: 14px;
+  }
+  .view-btn.active, .view-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .sort-select {
+    background: var(--bg2);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: var(--text);
+    padding: 6px 14px;
+    border-radius: var(--radius);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.82rem;
+    cursor: pointer;
+    outline: none;
+  }
+  .sort-select:focus { border-color: var(--accent); }
+
+  /* ── GALLERY GRID ── */
+  .gallery-wrap {
+    padding: 0 clamp(1rem, 5vw, 4rem) 4rem;
+  }
+
+  .gallery {
+    display: grid;
+    gap: var(--gap);
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    transition: all 0.4s ease;
+  }
+
+  .gallery.view-masonry {
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    grid-auto-rows: auto;
+    align-items: start;
+  }
+
+  .gallery.view-list {
+    grid-template-columns: 1fr;
+  }
+
+  /* ── GALLERY CARD ── */
+  .gallery-item {
+    position: relative;
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--bg2);
+    cursor: pointer;
+    border: 1px solid rgba(255,255,255,0.06);
+    transition: transform 0.35s cubic-bezier(.23,1,.32,1), box-shadow 0.35s ease, opacity 0.4s ease;
+    animation: fadeUp 0.5s ease both;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .gallery-item:hover {
+    transform: translateY(-6px) scale(1.01);
+    box-shadow: 0 24px 60px rgba(0,0,0,0.6), 0 0 0 1px var(--accent);
+    z-index: 2;
+  }
+
+  .gallery-item.hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.92);
+    position: absolute;
+    visibility: hidden;
+  }
+
+  .img-wrap {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 4/3;
+  }
+
+  .view-masonry .img-wrap { aspect-ratio: unset; }
+  .view-list .img-wrap { aspect-ratio: 16/7; }
+
+  .img-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.6s cubic-bezier(.23,1,.32,1), filter 0.4s ease;
+  }
+
+  .gallery-item:hover .img-wrap img {
+    transform: scale(1.08);
+    filter: brightness(0.7);
+  }
+
+  /* image overlay on hover */
+  .img-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(0,0,0,0.75) 0%, transparent 60%);
+    opacity: 0;
+    transition: opacity 0.35s ease;
+    display: flex;
+    align-items: flex-end;
+    padding: 1.2rem;
+    gap: 10px;
+  }
+  .gallery-item:hover .img-overlay { opacity: 1; }
+
+  .overlay-btn {
+    background: rgba(255,255,255,0.12);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255,255,255,0.25);
+    color: #fff;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.2s;
+    flex-shrink: 0;
+  }
+  .overlay-btn:hover { background: var(--accent); transform: scale(1.1); }
+  .overlay-btn.fav-btn.active { background: #e05; border-color: #e05; }
+
+  .overlay-expand {
+    margin-left: auto;
+    background: rgba(201,169,110,0.15);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* category badge */
+  .badge {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: var(--accent);
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    padding: 3px 10px;
+    border-radius: 100px;
+  }
+
+  /* card info */
+  .card-info {
+    padding: 14px 16px 16px;
+  }
+  .card-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    font-weight: 400;
+    margin-bottom: 4px;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .card-meta {
+    font-size: 0.78rem;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .card-meta span { display: flex; align-items: center; gap: 4px; }
+
+  /* list view card overrides */
+  .view-list .gallery-item { display: flex; gap: 1rem; }
+  .view-list .img-wrap { flex-shrink: 0; width: 220px; border-radius: 4px; }
+  .view-list .card-info { display: flex; flex-direction: column; justify-content: center; padding: 1rem 1rem 1rem 0; }
+  .view-list .card-title { font-size: 1.2rem; white-space: normal; }
+  .view-list .badge { top: 10px; left: 10px; }
+
+  /* ── LIGHTBOX ── */
+  #lightbox {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: rgba(0,0,0,0.96);
+    align-items: center;
+    justify-content: center;
+    animation: lbIn 0.25s ease;
+    flex-direction: column;
+  }
+  #lightbox.open { display: flex; }
+
+  @keyframes lbIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .lb-img-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    max-width: min(90vw, 1100px);
+    max-height: 72vh;
+    width: 100%;
+  }
+
+  #lb-img {
+    max-width: 100%;
+    max-height: 72vh;
+    object-fit: contain;
+    border-radius: 4px;
+    display: block;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    box-shadow: 0 40px 100px rgba(0,0,0,0.8);
+  }
+
+  #lb-img.transitioning { opacity: 0; transform: scale(0.96); }
+
+  .lb-nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: white;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 18px;
+    transition: background 0.2s, transform 0.2s;
+    z-index: 10;
+    backdrop-filter: blur(8px);
+  }
+  .lb-nav:hover { background: var(--accent); transform: translateY(-50%) scale(1.1); color: #000; }
+  .lb-prev { left: -60px; }
+  .lb-next { right: -60px; }
+
+  @media (max-width: 700px) {
+    .lb-prev { left: 8px; }
+    .lb-next { right: 8px; }
+  }
+
+  .lb-close {
+    position: absolute;
+    top: 20px;
+    right: 24px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: white;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 18px;
+    transition: background 0.2s;
+    backdrop-filter: blur(8px);
+  }
+  .lb-close:hover { background: #e05; border-color: #e05; }
+
+  .lb-info {
+    margin-top: 1.5rem;
+    text-align: center;
+    max-width: min(90vw, 700px);
+  }
+  .lb-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.1rem, 3vw, 1.5rem);
+    margin-bottom: 6px;
+  }
+  .lb-caption {
+    font-size: 0.85rem;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .lb-counter {
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.78rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    background: rgba(255,255,255,0.06);
+    padding: 4px 14px;
+    border-radius: 100px;
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+
+  .lb-dots {
+    display: flex;
+    gap: 6px;
+    margin-top: 16px;
+    justify-content: center;
+    flex-wrap: wrap;
+    max-width: min(90vw, 600px);
+  }
+  .lb-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.2);
+    cursor: pointer;
+    transition: background 0.2s, transform 0.2s;
+    border: none;
+    padding: 0;
+  }
+  .lb-dot.active {
+    background: var(--accent);
+    transform: scale(1.5);
+  }
+
+  /* ── EMPTY STATE ── */
+  .empty-state {
+    grid-column: 1/-1;
+    text-align: center;
+    padding: 4rem 1rem;
+    color: var(--muted);
+  }
+  .empty-state svg { margin-bottom: 1rem; opacity: 0.3; }
+  .empty-state p { font-size: 1rem; }
+
+  /* ── NO-RESULTS ── */
+  #no-results {
+    display: none;
+    text-align: center;
+    padding: 4rem 1rem;
+    color: var(--muted);
+  }
+
+  /* ── TOAST ── */
+  #toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 22px;
+    border-radius: 100px;
+    font-size: 0.85rem;
+    z-index: 2000;
+    transition: transform 0.3s cubic-bezier(.23,1,.32,1);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--bg3); border-radius: 3px; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 600px) {
+    .gallery { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+    .view-list .gallery-item { flex-direction: column; }
+    .view-list .img-wrap { width: 100%; }
+    .lb-nav { display: none; }
+  }
+
+  @media (max-width: 480px) {
+    .gallery { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">Code Alpha · <span>Sumit Prajapati</span></div>
+  <div class="header-count" id="header-count">50 images</div>
+</header>
+
+<!-- HERO -->
+<section class="hero">
+  <h1>Curated<br><em>Visual Stories</em></h1>
+  <p>A handpicked collection spanning architecture, nature, travel, and the abstract. Every image, a moment worth remembering.</p>
+</section>
+
+<!-- FILTERS -->
+<div class="filters-wrap">
+  <span class="filter-label">Filter</span>
+  <button class="filter-btn active" data-filter="all">All</button>
+  <button class="filter-btn" data-filter="nature">Nature</button>
+  <button class="filter-btn" data-filter="architecture">Architecture</button>
+  <button class="filter-btn" data-filter="travel">Travel</button>
+  <button class="filter-btn" data-filter="abstract">Abstract</button>
+  <button class="filter-btn" data-filter="portrait">Portrait</button>
+</div>
+
+<!-- CONTROLS -->
+<div class="controls">
+  <div style="font-size:0.82rem;color:var(--muted);">
+    Showing <span id="count-display" style="color:var(--text);font-weight:500;">24</span> images
+  </div>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+    <select class="sort-select" id="sort-select">
+      <option value="default">Sort: Default</option>
+      <option value="title">Sort: A → Z</option>
+      <option value="likes">Sort: Most Liked</option>
+    </select>
+    <div class="view-toggle">
+      <button class="view-btn active" id="btn-grid" title="Grid view">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><rect x="0" y="0" width="6" height="6" rx="1"/><rect x="8" y="0" width="6" height="6" rx="1"/><rect x="0" y="8" width="6" height="6" rx="1"/><rect x="8" y="8" width="6" height="6" rx="1"/></svg>
+      </button>
+      <button class="view-btn" id="btn-masonry" title="Masonry view">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><rect x="0" y="0" width="6" height="9" rx="1"/><rect x="8" y="0" width="6" height="6" rx="1"/><rect x="0" y="11" width="6" height="3" rx="1"/><rect x="8" y="8" width="6" height="6" rx="1"/></svg>
+      </button>
+      <button class="view-btn" id="btn-list" title="List view">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><rect x="0" y="0" width="14" height="3" rx="1"/><rect x="0" y="5.5" width="14" height="3" rx="1"/><rect x="0" y="11" width="14" height="3" rx="1"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- GALLERY -->
+<div class="gallery-wrap">
+  <div class="gallery" id="gallery"></div>
+  <div id="no-results">
+    <svg width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" style="margin-bottom:1rem;opacity:0.3"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+    <p>No images match this filter.</p>
+  </div>
+</div>
+
+<!-- LIGHTBOX -->
+<div id="lightbox" role="dialog" aria-modal="true" aria-label="Image lightbox">
+  <button class="lb-close" id="lb-close" aria-label="Close lightbox">✕</button>
+  <div class="lb-img-wrap">
+    <button class="lb-nav lb-prev" id="lb-prev" aria-label="Previous image">&#8592;</button>
+    <img id="lb-img" src="" alt="" />
+    <button class="lb-nav lb-next" id="lb-next" aria-label="Next image">&#8594;</button>
+  </div>
+  <div class="lb-info">
+    <div class="lb-title" id="lb-title"></div>
+    <div class="lb-caption" id="lb-caption"></div>
+    <div class="lb-dots" id="lb-dots"></div>
+  </div>
+  <div class="lb-counter" id="lb-counter"></div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+// ── DATA ──
+const IMAGES = [
+  { id:1,  title:"Misty Mountains",      category:"nature",       likes:142, caption:"Morning fog rolls through alpine valleys, painting the peaks in silver.",          color:"#2d4a3e" },
+  { id:2,  title:"Glass Facade",         category:"architecture", likes:98,  caption:"A brutalist tower reflects the city skyline in its mirrored surface.",             color:"#1a2a3a" },
+  { id:3,  title:"Santorini Dusk",       category:"travel",       likes:205, caption:"The iconic blue domes catch the last warmth of a Mediterranean sunset.",           color:"#3a2a1a" },
+  { id:4,  title:"Chromatic Drift",      category:"abstract",     likes:77,  caption:"Liquid pigments collide and swirl in an unpredictable dance of color.",            color:"#2a1a3a" },
+  { id:5,  title:"Golden Hour",          category:"portrait",     likes:183, caption:"Soft backlight traces the silhouette of a face lost in thought.",                 color:"#3a2a10" },
+  { id:6,  title:"Redwood Cathedral",    category:"nature",       likes:131, caption:"Ancient redwoods form a natural cathedral, light piercing through canopy.",       color:"#1a3a2a" },
+  { id:7,  title:"Tokyo Neon",           category:"travel",       likes:219, caption:"Rain-slicked streets reflect neon signs in Tokyo's electric night.",              color:"#1a1a3a" },
+  { id:8,  title:"Arched Corridor",      category:"architecture", likes:87,  caption:"Repetitive arches create an infinite tunnel of stone and shadow.",                color:"#2a2a1a" },
+  { id:9,  title:"Ocean Geometry",       category:"abstract",     likes:64,  caption:"Aerial view reveals perfect hexagonal patterns in shallow tidal pools.",          color:"#1a2a3a" },
+  { id:10, title:"Dolomite Sunrise",     category:"nature",       likes:176, caption:"First light ignites the jagged Dolomite peaks in shades of rose and amber.",     color:"#3a1a1a" },
+  { id:11, title:"Steel & Sky",          category:"architecture", likes:112, caption:"A suspension bridge stretches into fog, vanishing into the unknown.",            color:"#1a1a2a" },
+  { id:12, title:"Marrakech Mosaic",     category:"travel",       likes:158, caption:"Intricate zellige tilework adorns every surface of the ancient medina.",         color:"#3a2a1a" },
+  { id:13, title:"Velvet Study",         category:"portrait",     likes:94,  caption:"Dramatic chiaroscuro lighting sculpts a moment of quiet contemplation.",         color:"#1a1a1a" },
+  { id:14, title:"Desert Dunes",         category:"nature",       likes:167, caption:"Wind sculpts perfect crescents in the Sahara's endless golden sea.",             color:"#3a2a10" },
+  { id:15, title:"Colosseum at Dawn",    category:"travel",       likes:201, caption:"Rome's ancient arena glows softly before the tourists arrive.",                  color:"#2a1a10" },
+  { id:16, title:"Ink Drop",             category:"abstract",     likes:89,  caption:"A single drop of ink unfurls like a dark galaxy in still water.",                color:"#1a1a1a" },
+  { id:17, title:"Rainforest Canopy",    category:"nature",       likes:143, caption:"Looking up through layers of green into a disc of tropical sky.",                color:"#1a3a1a" },
+  { id:18, title:"Brutalist Steps",      category:"architecture", likes:76,  caption:"Monumental concrete stairs invite and intimidate in equal measure.",              color:"#2a2a2a" },
+  { id:19, title:"Amalfi Coast",         category:"travel",       likes:234, caption:"Pastel villages cling to sea cliffs above turquoise Mediterranean water.",       color:"#1a2a3a" },
+  { id:20, title:"Neon Bloom",           category:"abstract",     likes:111, caption:"Long-exposure paint creates luminous trails against the pitch dark.",            color:"#2a0a3a" },
+  { id:21, title:"Window Light",         category:"portrait",     likes:88,  caption:"Natural window light sculpts a face in warm tones and deep shadow.",             color:"#2a1a10" },
+  { id:22, title:"Northern Lights",      category:"nature",       likes:297, caption:"Aurora borealis dances in curtains of green and violet above the tundra.",       color:"#0a1a2a" },
+  { id:23, title:"Futuristic Terminal",  category:"architecture", likes:134, caption:"A sweeping airport terminal curves like a wing, all glass and light.",           color:"#1a2a3a" },
+  { id:24, title:"Bali Temple Mist",     category:"travel",       likes:178, caption:"Sacred temple spires emerge from morning mist in a moment of serenity.",        color:"#1a2a1a" },
+  { id:25, title:"Lavender Fields",      category:"nature",       likes:322, caption:"Endless rows of purple lavender ripple gently under a warm Provençal breeze.",  color:"#2a1a3a" },
+  { id:26, title:"Prague by Night",      category:"travel",       likes:261, caption:"Gas-lit cobblestones and Gothic spires create a fairytale atmosphere at dusk.", color:"#10102a" },
+  { id:27, title:"Spiral Staircase",     category:"architecture", likes:189, caption:"A dizzying helical staircase ascends in perfect mathematical symmetry.",         color:"#1a2a2a" },
+  { id:28, title:"Watercolor Sky",       category:"abstract",     likes:147, caption:"Clouds dissolve into each other like pigment bleeding through wet paper.",      color:"#1a2a3a" },
+  { id:29, title:"Monsoon Portrait",     category:"portrait",     likes:214, caption:"Rain-drenched streets frame a fleeting expression of pure joy.",                color:"#10201a" },
+  { id:30, title:"Frozen Lake",          category:"nature",       likes:188, caption:"Ice forms intricate fractal cracks across the still surface of a winter lake.", color:"#1a2a3a" },
+  { id:31, title:"Kyoto Lanterns",       category:"travel",       likes:275, caption:"Thousands of paper lanterns glow amber along the ancient shrine path.",         color:"#3a1a0a" },
+  { id:32, title:"Cantilevered Museum",  category:"architecture", likes:103, caption:"A bold cantilevered wing juts over the cliff edge — architecture as drama.",    color:"#1a1a2a" },
+  { id:33, title:"Fluid Forms",          category:"abstract",     likes:92,  caption:"Metallic surfaces bend and flow like liquid mercury frozen mid-movement.",      color:"#2a2a2a" },
+  { id:34, title:"Ember Glow",           category:"portrait",     likes:163, caption:"Firelight catches the warmth of a face, half hidden in the dancing dark.",      color:"#2a1010" },
+  { id:35, title:"Cherry Blossom Path",  category:"nature",       likes:341, caption:"A tunnel of sakura petals drifts over a stone path in full spring bloom.",      color:"#3a1a2a" },
+  { id:36, title:"Patagonia Peaks",      category:"nature",       likes:289, caption:"Torres del Paine towers pierce through storm clouds at the edge of the world.", color:"#1a2a3a" },
+  { id:37, title:"Venice Reflections",   category:"travel",       likes:307, caption:"A gondola glides silently over water that mirrors the ancient palace facades.",  color:"#10182a" },
+  { id:38, title:"Saharan Night Sky",    category:"travel",       likes:318, caption:"A billion stars blaze overhead above the silent amber dunes of the Sahara.",    color:"#080818" },
+  { id:39, title:"Glass Bridge",         category:"architecture", likes:156, caption:"A transparent walkway floats hundreds of metres above a misty canyon floor.",   color:"#1a2a2a" },
+  { id:40, title:"Pantheon Oculus",      category:"architecture", likes:224, caption:"A single circular opening channels a column of sunlight through ancient stone.", color:"#2a2010" },
+  { id:41, title:"Fractal Coast",        category:"abstract",     likes:118, caption:"Drone footage reveals the coastline's endlessly repeating geometric detail.",   color:"#102010" },
+  { id:42, title:"Light Refraction",     category:"abstract",     likes:83,  caption:"A prism splits white light into a perfect spectrum across a dark surface.",     color:"#101020" },
+  { id:43, title:"Silver Gaze",          category:"portrait",     likes:197, caption:"Silver-toned monochrome strips a face down to raw emotion and bare structure.", color:"#181818" },
+  { id:44, title:"Dusk Silhouette",      category:"portrait",     likes:176, caption:"A lone figure is reduced to pure shape against a burning horizon.",             color:"#2a1808" },
+  { id:45, title:"Autumn Forest Floor",  category:"nature",       likes:253, caption:"Fallen maple leaves carpet the earth in a mosaic of copper, rust, and gold.",  color:"#2a1808" },
+  { id:46, title:"Iceberg Underworld",   category:"nature",       likes:371, caption:"Below the surface, a cathedral of turquoise ice stretches into the deep.",      color:"#082028" },
+  { id:47, title:"Havana Pastel",        category:"travel",       likes:244, caption:"Faded colonial facades in candy colours line the sun-bleached Havana streets.", color:"#28180a" },
+  { id:48, title:"Hammam Tiles",         category:"travel",       likes:192, caption:"Steam rises through shafts of light falling on intricate mosaic tilework.",     color:"#18100a" },
+  { id:49, title:"Deconstructed Form",   category:"abstract",     likes:69,  caption:"Geometric planes slice through space in a study of volume and negative space.", color:"#181828" },
+  { id:50, title:"Hive Mind",            category:"abstract",     likes:101, caption:"Thousands of cells repeat and mutate — order born from algorithmic chaos.",     color:"#0a180a" },
+];
+
+const getImgUrl = (item, w=600, h=450) =>
+  `https://picsum.photos/seed/${item.id * 7 + 11}/${w}/${h}`;
+
+// ── STATE ──
+let currentFilter = 'all';
+let currentView = 'grid';
+let lightboxIndex = 0;
+let visibleItems = [];
+let favorites = new Set(JSON.parse(localStorage.getItem('lb_favs') || '[]'));
+
+// ── RENDER ──
+const gallery = document.getElementById('gallery');
+
+function buildCards() {
+  gallery.innerHTML = '';
+  const filtered = getFiltered();
+  visibleItems = filtered;
+
+  document.getElementById('count-display').textContent = filtered.length;
+  document.getElementById('header-count').textContent = `${filtered.length} images`;
+  document.getElementById('no-results').style.display = filtered.length ? 'none' : 'block';
+
+  filtered.forEach((img, idx) => {
+    const card = document.createElement('div');
+    card.className = 'gallery-item';
+    card.style.animationDelay = `${Math.min(idx * 50, 400)}ms`;
+    card.dataset.index = idx;
+
+    const isFav = favorites.has(img.id);
+    card.innerHTML = `
+      <div class="img-wrap">
+        <img src="${getImgUrl(img)}"
+             alt="${img.title}"
+             loading="lazy"
+             style="background:${img.color}"
+        />
+        <div class="img-overlay">
+          <button class="overlay-btn fav-btn ${isFav ? 'active' : ''}" data-id="${img.id}" title="Favourite" aria-label="Favourite">
+            ${isFav ? '♥' : '♡'}
+          </button>
+          <button class="overlay-btn" onclick="downloadImage(event, ${img.id}, '${img.title}')" title="Download" aria-label="Download">&#8595;</button>
+          <button class="overlay-btn overlay-expand" title="Expand" aria-label="Expand image">&#x2922;</button>
+        </div>
+        <span class="badge">${img.category}</span>
+      </div>
+      <div class="card-info">
+        <div class="card-title">${img.title}</div>
+        <div class="card-meta">
+          <span>♥ ${img.likes}</span>
+          <span style="color:var(--accent);font-size:0.65rem;text-transform:uppercase;letter-spacing:.1em">${img.category}</span>
+        </div>
+      </div>
+    `;
+
+    // open lightbox on card click (but not fav/download buttons)
+    card.addEventListener('click', (e) => {
+      if (e.target.classList.contains('fav-btn') || e.target.closest('.fav-btn')) return;
+      if (e.target.closest('button') && !e.target.closest('.overlay-expand')) return;
+      openLightbox(idx);
+    });
+
+    // fav button
+    card.querySelector('.fav-btn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleFav(img.id, e.currentTarget);
+    });
+
+    gallery.appendChild(card);
+  });
+
+  buildLbDots();
+}
+
+function getFiltered() {
+  let list = currentFilter === 'all' ? [...IMAGES] : IMAGES.filter(i => i.category === currentFilter);
+  const sort = document.getElementById('sort-select').value;
+  if (sort === 'title') list.sort((a,b) => a.title.localeCompare(b.title));
+  if (sort === 'likes') list.sort((a,b) => b.likes - a.likes);
+  return list;
+}
+
+// ── FILTER BUTTONS ──
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentFilter = btn.dataset.filter;
+    buildCards();
+  });
+});
+
+// ── SORT ──
+document.getElementById('sort-select').addEventListener('change', buildCards);
+
+// ── VIEW TOGGLE ──
+['grid','masonry','list'].forEach(v => {
+  document.getElementById(`btn-${v}`).addEventListener('click', () => {
+    document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(`btn-${v}`).classList.add('active');
+    gallery.className = `gallery view-${v}`;
+    currentView = v;
+  });
+});
+
+// ── LIGHTBOX ──
+const lightbox = document.getElementById('lightbox');
+const lbImg    = document.getElementById('lb-img');
+const lbTitle  = document.getElementById('lb-title');
+const lbCaption= document.getElementById('lb-caption');
+const lbCounter= document.getElementById('lb-counter');
+const lbDots   = document.getElementById('lb-dots');
+
+function openLightbox(idx) {
+  lightboxIndex = idx;
+  setLbImage(idx, false);
+  lightbox.classList.add('open');
+  document.body.style.overflow = 'hidden';
+  updateDots();
+}
+
+function closeLightbox() {
+  lightbox.classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function setLbImage(idx, animate = true) {
+  const img = visibleItems[idx];
+  if (!img) return;
+
+  if (animate) {
+    lbImg.classList.add('transitioning');
+    setTimeout(() => {
+      lbImg.src = getImgUrl(img, 1200, 800);
+      lbImg.alt = img.title;
+      lbTitle.textContent = img.title;
+      lbCaption.textContent = img.caption + (img.role ? ` | Role: ${img.role}` : '');
+      lbCounter.textContent = `${idx + 1} / ${visibleItems.length}`;
+      lbImg.classList.remove('transitioning');
+      updateDots();
+    }, 200);
+  } else {
+    lbImg.src = getImgUrl(img, 1200, 800);
+    lbImg.alt = img.title;
+    lbTitle.textContent = img.title;
+    lbCaption.textContent = img.caption + (img.role ? ` | Role: ${img.role}` : '');
+    lbCounter.textContent = `${idx + 1} / ${visibleItems.length}`;
+  }
+}
+
+function lbNav(dir) {
+  lightboxIndex = (lightboxIndex + dir + visibleItems.length) % visibleItems.length;
+  setLbImage(lightboxIndex);
+}
+
+function buildLbDots() {
+  lbDots.innerHTML = '';
+  visibleItems.slice(0, 30).forEach((_, i) => {
+    const dot = document.createElement('button');
+    dot.className = 'lb-dot' + (i === lightboxIndex ? ' active' : '');
+    dot.addEventListener('click', () => { lightboxIndex = i; setLbImage(i); });
+    lbDots.appendChild(dot);
+  });
+}
+
+function updateDots() {
+  document.querySelectorAll('.lb-dot').forEach((d, i) => {
+    d.classList.toggle('active', i === lightboxIndex);
+  });
+}
+
+document.getElementById('lb-close').addEventListener('click', closeLightbox);
+document.getElementById('lb-prev').addEventListener('click', () => lbNav(-1));
+document.getElementById('lb-next').addEventListener('click', () => lbNav(1));
+
+lightbox.addEventListener('click', (e) => {
+  if (e.target === lightbox) closeLightbox();
+});
+
+// keyboard nav
+document.addEventListener('keydown', (e) => {
+  if (!lightbox.classList.contains('open')) return;
+  if (e.key === 'ArrowRight') lbNav(1);
+  if (e.key === 'ArrowLeft')  lbNav(-1);
+  if (e.key === 'Escape')     closeLightbox();
+});
+
+// touch swipe
+let touchX = 0;
+lightbox.addEventListener('touchstart', e => { touchX = e.touches[0].clientX; });
+lightbox.addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - touchX;
+  if (Math.abs(dx) > 50) lbNav(dx > 0 ? -1 : 1);
+});
+
+// ── FAVOURITES ──
+function toggleFav(id, btn) {
+  if (favorites.has(id)) {
+    favorites.delete(id);
+    btn.innerHTML = '♡';
+    btn.classList.remove('active');
+    showToast('Removed from favourites');
+  } else {
+    favorites.add(id);
+    btn.innerHTML = '♥';
+    btn.classList.add('active');
+    showToast('Added to favourites ♥');
+  }
+  localStorage.setItem('lb_favs', JSON.stringify([...favorites]));
+}
+
+// ── DOWNLOAD ──
+function downloadImage(e, id, title) {
+  e.stopPropagation();
+  const imgObj = IMAGES.find(i => i.id === id);
+  const url = getImgUrl(imgObj, 1200, 800);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = title.replace(/\s+/g, '-').toLowerCase() + '.jpg';
+  a.target = '_blank';
+  a.click();
+  showToast('Download started');
+}
+
+// ── TOAST ──
+const toast = document.getElementById('toast');
+let toastTimer;
+function showToast(msg) {
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+}
+
+// ── INIT ──
+gallery.className = 'gallery view-grid';
+buildCards();
+</script>
+</body>
+</html>
